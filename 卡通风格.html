@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>古月·卡通童趣风门头提示词生成器 V2 完整闭环</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: "微软雅黑", "Microsoft YaHei", sans-serif; }
+body { background: linear-gradient(135deg, #FFF8E8 0%, #FFEECC 100%); min-height:100vh; padding:20px 15px; }
+
+.header {
+  text-align:center;
+  background: linear-gradient(90deg, #FFB84D, #FFD166);
+  color:white;
+  padding:30px 20px;
+  border-radius:12px;
+  margin-bottom:25px;
+  box-shadow:0 4px 12px rgba(255,184,77,0.2);
+}
+.header h1 { font-size:24px; margin-bottom:8px; }
+.header p { font-size:14px; opacity:0.9; }
+
+/* 输入区域 */
+.input-container {
+  background:white; padding:25px; border-radius:12px; margin-bottom:25px;
+  box-shadow:0 3px 10px rgba(0,0,0,0.05);
+}
+.input-container label { display:block; font-size:16px; font-weight:500; color:#333; margin-bottom:10px; }
+.input-container input, .input-container select {
+  width:100%; padding:14px 18px; border:1px solid #eee; border-radius:8px; font-size:16px; outline:none; margin-bottom:18px;
+  transition: border 0.2s;
+}
+.input-container input:focus, .input-container select:focus {
+  border-color:#FFB84D; box-shadow:0 0 0 3px rgba(255,184,77,0.1);
+}
+.input-container button {
+  width:100%; padding:14px; background: linear-gradient(90deg, #FFB84D, #FFD166);
+  color:white; border:none; border-radius:8px; font-size:16px; font-weight:500; cursor:pointer; transition:all 0.2s;
+}
+.input-container button:hover { opacity:0.95; transform:translateY(-1px); }
+.input-container button:disabled { background:#FFE8B0; cursor:not-allowed; transform:none; }
+
+/* 结果区域 */
+.result-container { background:white; padding:20px; border-radius:12px; box-shadow:0 3px 10px rgba(0,0,0,0.05); }
+.result-item { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:15px; border-bottom:1px solid #f5f5f5; margin-bottom:10px; }
+.result-item:last-child { border-bottom:none; margin-bottom:0; }
+.result-text { flex:1; font-size:14px; line-height:1.6; color:#444; }
+.copy-btn { padding:6px 12px; background:#FFB84D; color:white; border:none; border-radius:6px; font-size:12px; cursor:pointer; white-space:nowrap; }
+.copy-btn.copied { background:#ccc !important; color:#666 !important; cursor:default !important; }
+.copy-all-btn { width:100%; padding:12px; background:#FFB84D; color:white; border:none; border-radius:8px; font-size:15px; cursor:pointer; margin-top:20px; }
+
+.preview { width:100px; height:80px; background:#f0f0f0; border-radius:6px; margin-left:10px; display:flex; justify-content:center; align-items:center; font-size:10px; color:#888; margin-top:5px; flex-shrink:0; }
+.preview img { width:100%; height:100%; object-fit:cover; border-radius:6px; }
+
+/* 小屏适配 */
+@media (max-width:768px) {
+  .result-item { flex-direction:column; gap:10px; }
+  .copy-btn { align-self:flex-end; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🎈 古月·卡通童趣风门头提示词生成器 V2</h1>
+  <p>白天/黑夜模式 | 门头正立面完全展示 | 平视无遮挡 | 8K写实 | 100%可施工</p>
+</div>
+
+<div class="input-container">
+  <label for="industry">请输入店铺行业类型</label>
+  <input type="text" id="industry" placeholder="例如：儿童乐园、母婴店、亲子餐厅、玩具店、少儿美术">
+
+  <label>选择效果模式</label>
+  <select id="mode">
+    <option value="白天自然光">白天自然光效果图</option>
+    <option value="黑夜霓虹灯">黑夜霓虹灯效果图</option>
+  </select>
+
+  <button id="generateBtn" onclick="generatePrompts()">生成20组提示词</button>
+</div>
+
+<div class="result-container" id="resultContainer" style="display:none;"></div>
+
+<script>
+// 随机函数
+const r = arr => arr[Math.floor(Math.random()*arr.length)];
+
+// 卡通元素库
+const cartoonElements = [
+  "彩色烤漆板", "卡通IP造型", "软膜灯箱", "亚克力", "圆润包边", "卡通造型灯", "发光字"
+];
+
+// 标语库（20组）
+const sloganVariants = [
+  "主营品类+萌趣可爱标语", "主营品类+童趣满满标语", "主营品类+萌系治愈标语",
+  "主营品类+童趣乐园标语", "主营品类+萌趣童年标语", "主营品类+童趣萌乐标语",
+  "主营品类+萌趣童心标语", "主营品类+童趣飞扬标语", "主营品类+萌娃最爱标语",
+  "主营品类+童趣时光标语", "主营品类+萌趣乐园标语", "主营品类+童趣萌趣标语",
+  "主营品类+萌系童趣标语", "主营品类+亲子童趣标语", "主营品类+萌趣天地标语",
+  "主营品类+童趣萌娃标语", "主营品类+萌趣时光标语", "主营品类+童趣欢乐标语",
+  "主营品类+萌趣成长标语", "主营品类+童趣童年标语"
+];
+
+// 生成模拟预览图（占位）
+function generateImagePreview() {
+  const img = document.createElement("img");
+  img.src = "https://via.placeholder.com/100x80?text=AI图";
+  img.alt = "预览图";
+  return img;
+}
+
+// 生成提示词
+function generatePrompts() {
+  const industry = document.getElementById("industry").value.trim();
+  const mode = document.getElementById("mode").value;
+  const generateBtn = document.getElementById("generateBtn");
+  const resultContainer = document.getElementById("resultContainer");
+
+  if(!industry){ alert("请输入行业类型"); return; }
+
+  generateBtn.disabled = true;
+  generateBtn.textContent = "生成中...";
+  resultContainer.innerHTML = "";
+  resultContainer.style.display = "block";
+
+  let resultHtml = "";
+  let allPromptsText = "";
+
+  for(let i=0;i<20;i++){
+    // 随机选择1~3个卡通元素
+    const elements = [];
+    const count = Math.floor(Math.random()*3)+1;
+    while(elements.length<count){
+      const e = r(cartoonElements);
+      if(!elements.includes(e)) elements.push(e);
+    }
+
+    const prompt = `${mode}，门头正立面完全展示，正面平视视角，无透视畸变，无遮挡，卡通童趣门头，可爱活泼，圆润吸睛，亲子友好，${industry}店铺门头，${elements.join("、")}，品牌店名+${sloganVariants[i]}, 8K高清，商业写实效果图，细节丰富，色彩自然，可直接施工参考`;
+
+    resultHtml += `
+      <div class="result-item">
+        <div style="flex:1;">
+          <div class="result-text">${i+1}. ${prompt}</div>
+          <div class="preview"></div>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:flex-end;">
+          <button class="copy-btn" onclick="copyPrompt('${prompt.replace(/'/g,"&apos;")}', this)">复制</button>
+        </div>
+      </div>
+    `;
+    allPromptsText += (i===0?"":"\n\n") + `${i+1}. ${prompt}`;
+  }
+
+  resultHtml += `<button class="copy-all-btn" onclick="copyAllPrompts('${allPromptsText.replace(/'/g,"&apos;")}')">📋 一键复制全部20组</button>`;
+  resultContainer.innerHTML = resultHtml;
+
+  // 添加占位图片
+  document.querySelectorAll(".preview").forEach(preview=>{
+    preview.appendChild(generateImagePreview());
+  });
+
+  generateBtn.disabled = false;
+  generateBtn.textContent = "生成20组提示词";
+}
+
+// 单条复制
+function copyPrompt(text, btn){
+  navigator.clipboard.writeText(text).then(()=>{
+    btn.classList.add("copied");
+    btn.textContent = "已复制";
+  }).catch(()=>{ alert("复制失败，请手动复制"); });
+}
+
+// 批量复制
+function copyAllPrompts(text){
+  navigator.clipboard.writeText(text).then(()=>{ alert("✅ 全部20组提示词已复制成功！"); })
+  .catch(()=>{ alert("复制失败，请手动复制"); });
+}
+</script>
+</body>
+</html>
